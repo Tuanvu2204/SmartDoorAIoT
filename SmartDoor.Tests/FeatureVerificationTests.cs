@@ -187,6 +187,68 @@ public class FeatureVerificationTests : IDisposable
         Assert.Equal(5, await db.AccessLogs.CountAsync(l => l.DoorId == legacyDoor.DoorId));
     }
 
+    [Fact]
+    public async Task ExpiredPermission_MustDenyCardAccess()
+    {
+        using var db = new ApplicationDbContext(_options);
+        var door = new Door { Name = SeedData.PrimaryDoorName, Status = EntityStatus.Active, SensorStatus = DoorSensorStatus.Closed };
+        db.Doors.Add(door);
+        await db.SaveChangesAsync();
+
+        var user = new User { FullName = "Người dùng hết hạn", Email = "expired.test@vdk.local", PasswordHash = "x", Status = EntityStatus.Active };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        db.RfidCards.Add(new RfidCard { UserId = user.UserId, CardUid = "AABBCC02", Status = EntityStatus.Active });
+        db.AccessPermissions.Add(new AccessPermission
+        {
+            UserId = user.UserId,
+            DoorId = door.DoorId,
+            ValidFrom = DateTime.UtcNow.AddDays(-3),
+            ValidTo = DateTime.UtcNow.AddDays(-1),
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var result = await CreateAccessService(db).EvaluateAndLogAsync(new AccessCheckRequest
+        {
+            DoorId = door.DoorId,
+            CardUid = "AABBCC02",
+            RequestId = "expired-permission-1",
+            Source = AccessSource.Simulator
+        });
+
+        Assert.Equal(AccessResults.Denied, result.Decision);
+        Assert.Contains("hết hạn", result.Reason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ThreeConsecutiveDeniedScans_CreateOneAlert()
+    {
+        using var db = new ApplicationDbContext(_options);
+        var door = new Door { Name = SeedData.PrimaryDoorName, Status = EntityStatus.Active, SensorStatus = DoorSensorStatus.Closed };
+        db.Doors.Add(door);
+        db.SystemSettings.Add(new SystemSetting { ConsecutiveDeniedThreshold = 3, PrimaryDoorId = 1 });
+        await db.SaveChangesAsync();
+
+        var access = CreateAccessService(db);
+        for (var i = 1; i <= 4; i++)
+        {
+            var result = await access.EvaluateAndLogAsync(new AccessCheckRequest
+            {
+                DoorId = door.DoorId,
+                CardUid = "FFFFFFFF",
+                RequestId = $"consecutive-denied-{i}",
+                Source = AccessSource.Simulator
+            });
+            Assert.Equal(AccessResults.Denied, result.Decision);
+        }
+
+        var alert = await db.Alerts.SingleAsync(a => a.Type == AlertTypes.ConsecutiveDenied);
+        Assert.Equal(AlertSeverities.High, alert.Severity);
+        Assert.Contains("3 lần", alert.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(alert.IsResolved);
+    }
+
     private static AlertService CreateAlertService(ApplicationDbContext db)
     {
         var cache = new MemoryCache(new MemoryCacheOptions());
