@@ -61,20 +61,21 @@
                     var badgeCls = primaryDevice.Status == DeviceConnectionStatus.Online ? "bg-success"
                                  : primaryDevice.Status == DeviceConnectionStatus.Offline ? "bg-danger"
                                  : "bg-secondary";
-                    <span class="badge @badgeCls">ESP32: @DeviceConnectionStatus.ToVietnamese(primaryDevice.Status)</span>
+                    <span id="dashboardDeviceStatus" class="badge @badgeCls">ESP32: @DeviceConnectionStatus.ToVietnamese(primaryDevice.Status)</span>
                 }
             </div>
             <div class="d-flex align-items-center gap-3 mb-3">
                 <div style="width:92px;height:130px;perspective:400px;background:#e2e8f0;border-radius:8px;padding:6px;display:flex;align-items:stretch;">
-                    <div style="width:100%;background:@(isOpen ? "#22c55e" : "#1e3a8a");border-radius:5px;transform-origin:left center;transform:@(isOpen ? "rotateY(-42deg)" : "rotateY(0deg)");transition:transform .4s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;">
+                    <div style="width:100%;background:@(isOpen ? "#22c55e" : "#1e3a8a");border-radius:5px;transform-origin:left center;transform:@(isOpen ? "rotateY(-42deg)" : "rotateY(0deg)");transition:transform .4s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;" id="dashboardDoorPanel">
                         @(isOpen ? "🔓" : "🔒")
                     </div>
                 </div>
                 <div class="small flex-fill">
-                    <div class="mb-1">Cánh cửa (Reed Switch): <strong>@DoorSensorStatus.ToVietnamese(primaryDoor?.SensorStatus)</strong></div>
-                    <div class="mb-1">Khóa (Servo SG90): <strong>@(lastLog?.Result == AccessResults.Allowed ? "Sẵn sàng mở khóa (mô phỏng)" : "Đang khóa")</strong></div>
+                    <div class="mb-1">Cánh cửa (Reed Switch): <strong id="dashboardDoorStatus">@DoorSensorStatus.ToVietnamese(primaryDoor?.SensorStatus)</strong></div>
+                    <div class="mb-1">Khóa (Servo SG90): <strong id="dashboardServoStatus">@(lastLog?.Result == AccessResults.Allowed ? "Sẵn sàng mở khóa (mô phỏng)" : "Đang khóa")</strong></div>
                     <div class="mb-1">Wi-Fi RSSI: <strong>@(primaryDevice?.LastRssi?.ToString() ?? "-")</strong> dBm</div>
-                    <div class="mb-1">DHT11: <strong>@(primaryDevice?.LastTemperature?.ToString("0.0") ?? "-") °C</strong> · <strong>@(primaryDevice?.LastHumidity?.ToString("0.0") ?? "-") %</strong></div>
+                    <div class="mb-1">DHT11: <strong id="dashboardTemperature">@(primaryDevice?.LastTemperature?.ToString("0.0") ?? "-")</strong> °C · <strong id="dashboardHumidity">@(primaryDevice?.LastHumidity?.ToString("0.0") ?? "-")</strong> %</div>
+                    <div class="mb-1">HC-SR04: <strong id="dashboardDistance">@(primaryDevice?.LastDistanceCm?.ToString("0") ?? "-")</strong> cm</div>
                     <div class="text-muted">Cập nhật: @VietnamTime.Format(primaryDoor?.LastSensorUpdateUtc ?? primaryDevice?.LastSeen, "HH:mm:ss dd/MM")</div>
                 </div>
             </div>
@@ -85,9 +86,9 @@
                 </div>
             </div>
             <div class="d-flex gap-3 mt-2 small">
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:@(lastLog?.Result == AccessResults.Allowed ? "#22c55e" : "#cbd5e1");"></span> LED xanh</span>
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:@(lastLog?.Result == AccessResults.Denied ? "#ef4444" : "#cbd5e1");"></span> LED đỏ</span>
-                <span>🔔 Buzzer: @(lastLog?.Result == AccessResults.Denied ? "Cảnh báo" : "Chờ")</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:@(lastLog?.Result == AccessResults.Allowed ? "#22c55e" : "#cbd5e1");" id="dashboardLedGreen"></span> LED xanh</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:@(lastLog?.Result == AccessResults.Denied ? "#ef4444" : "#cbd5e1");" id="dashboardLedRed"></span> LED đỏ</span>
+                <span>🔔 Buzzer: <strong id="dashboardBuzzerStatus">@(lastLog?.Result == AccessResults.Denied ? "Cảnh báo" : "Chờ")</strong></span>
             </div>
         </div>
     </div>
@@ -126,7 +127,7 @@
                     <th>Lý do</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="recentAccessLogs">
             @if (recentLogs.Count == 0)
             {
                 <tr><td colspan="6" class="text-center text-muted py-3">Chưa có lịch sử xác thực.</td></tr>
@@ -203,6 +204,7 @@
         var labels = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartLabels));
         var allowed = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartAllowed));
         var denied = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartDenied));
+        window.smartDoorChartData = { labels: labels, allowed: allowed, denied: denied };
         window.renderAccessChart("accessChart", labels, allowed, denied);
         window.addEventListener("resize", function () {
             window.renderAccessChart("accessChart", labels, allowed, denied);

@@ -12,11 +12,13 @@ public class DoorsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly IConfiguration _config;
+    private readonly DeviceService _devices;
 
-    public DoorsController(ApplicationDbContext db, IConfiguration config)
+    public DoorsController(ApplicationDbContext db, IConfiguration config, DeviceService devices)
     {
         _db = db;
         _config = config;
+        _devices = devices;
     }
 
     private async Task<Door?> GetPrimaryDoorAsync()
@@ -98,9 +100,18 @@ public class DoorsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        door.SensorStatus = sensorStatus;
-        door.LastSensorUpdateUtc = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        var simulatedDevice = door.Devices.FirstOrDefault(d => d.IsSimulated);
+        if (simulatedDevice != null)
+        {
+            await _devices.RecordSensorDataAsync(
+                simulatedDevice.DeviceId, null, null, null, sensorStatus, AccessSource.Simulator);
+        }
+        else
+        {
+            door.SensorStatus = sensorStatus;
+            door.LastSensorUpdateUtc = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
 
         TempData["Success"] = $"Đã mô phỏng cảm biến Reed Switch: {DoorSensorStatus.ToVietnamese(sensorStatus)}.";
         return RedirectToAction(nameof(Index));

@@ -62,6 +62,7 @@
                                         data-role="@u.RoleName">
                                     Sửa
                                 </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#setPinModal" data-user-id="@u.UserId" data-full-name="@u.FullName">M&#227; PIN</button>
                                 <form asp-action="ToggleStatus" method="post" class="d-inline" onsubmit="return confirm('Xác nhận đổi trạng thái người dùng này?');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="userId" value="@u.UserId" />
@@ -160,8 +161,40 @@
         </div>
     </div>
 
+    <div class="modal fade" id="setPinModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form asp-action="SetPin" method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" id="setPinUserId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">C&#7845;p ho&#7863;c &#273;&#7893;i m&#227; PIN</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">Ng&#432;&#7901;i d&#249;ng: <strong id="setPinUserName"></strong></p>
+                    <label class="form-label" for="setPinValue">M&#227; PIN m&#7899;i (4&#8211;8 ch&#7919; s&#7889;)</label>
+                    <input type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" name="pin" id="setPinValue" class="form-control" required />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">H&#7911;y</button>
+                    <button type="submit" class="btn btn-primary">L&#432;u m&#227; PIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @section Scripts {
     <script>
+        var setPinModal = document.getElementById("setPinModal");
+        if (setPinModal) {
+            setPinModal.addEventListener("show.bs.modal", function (event) {
+                var button = event.relatedTarget;
+                document.getElementById("setPinUserId").value = button.getAttribute("data-user-id");
+                document.getElementById("setPinUserName").textContent = button.getAttribute("data-full-name");
+                document.getElementById("setPinValue").value = "";
+            });
+        }
+
         var editModal = document.getElementById("editUserModal");
         if (editModal) {
             editModal.addEventListener("show.bs.modal", function (event) {
