@@ -1,0 +1,27 @@
+.sd-scan-result {
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+    border: 1px solid transparent;
+}
+
+.sd-scan-result.allowed {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.sd-scan-result.denied {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.sd-status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+

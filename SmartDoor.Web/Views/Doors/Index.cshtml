@@ -1,0 +1,78 @@
+@model Door?
+@{
+    ViewData["Title"] = "Giám sát cửa thông minh";
+    bool demoMode = ViewBag.DemoMode == true;
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+    var device = Model?.Devices.FirstOrDefault();
+    var isOpen = Model?.SensorStatus == DoorSensorStatus.Open;
+}
+
+@if (Model == null)
+{
+    <div class="sd-card text-center py-4 text-muted">Chưa có dữ liệu Cửa thông minh.</div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="sd-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">@Model.Name</h6>
+                    <span class="badge @(Model.Status == EntityStatus.Active ? "bg-success" : "bg-warning text-dark")">
+                        @(Model.Status == EntityStatus.Active ? "Đang kiểm tra quyền" : "Tạm ngưng")
+                    </span>
+                </div>
+
+                <div class="d-flex align-items-center gap-4 mb-3">
+                    <div style="width:110px;height:150px;perspective:400px;background:#e2e8f0;border-radius:10px;padding:8px;display:flex;align-items:stretch;">
+                        <div style="width:100%;background:@(isOpen ? "#22c55e" : "#1e3a8a");border-radius:6px;transform-origin:left center;transform:@(isOpen ? "rotateY(-45deg)" : "rotateY(0deg)");transition:transform .4s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:2rem;">
+                            @(isOpen ? "🔓" : "🔒")
+                        </div>
+                    </div>
+                    <div class="small">
+                        <div class="mb-2"><strong>Reed Switch (Cảm biến cửa):</strong> @DoorSensorStatus.ToVietnamese(Model.SensorStatus)</div>
+                        <div class="mb-2"><strong>ESP32-S3:</strong> @(device != null ? DeviceConnectionStatus.ToVietnamese(device.Status) : "Chưa gắn")</div>
+                        <div class="mb-2"><strong>Wi-Fi RSSI:</strong> @(device?.LastRssi?.ToString() ?? "-") dBm</div>
+                        <div class="text-muted">Cập nhật: @VietnamTime.Format(Model.LastSensorUpdateUtc)</div>
+                    </div>
+                </div>
+
+                @if (isAdmin)
+                {
+                    <div class="d-flex gap-2 flex-wrap border-top pt-3">
+                        <form asp-action="ToggleStatus" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm @(Model.Status == EntityStatus.Active ? "btn-outline-warning" : "btn-outline-success")">
+                                @(Model.Status == EntityStatus.Active ? "Tạm ngưng kiểm tra quyền" : "Kích hoạt lại")
+                            </button>
+                        </form>
+                        @if (demoMode)
+                        {
+                            <form asp-action="SimulateSensorStatus" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button name="sensorStatus" value="Open" class="btn btn-sm btn-outline-primary">Mô phỏng Mở cửa</button>
+                                <button name="sensorStatus" value="Closed" class="btn btn-sm btn-outline-secondary">Mô phỏng Đóng cửa</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="sd-card h-100">
+                <h6 class="fw-bold mb-3">Danh sách phần cứng dự kiến</h6>
+                <div class="row g-2 small">
+                    <div class="col-6"><div class="border rounded p-2"><strong>ESP32-S3 MKE-K01 N4</strong><div class="text-muted">Bộ điều khiển chính</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>RFID RC522</strong><div class="text-muted">Quét thẻ xác thực</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>Keypad 4x4</strong><div class="text-muted">Nhập mã PIN (băm an toàn)</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>LCD 16x2</strong><div class="text-muted">Hiển thị trạng thái</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>Servo SG90</strong><div class="text-muted">Khóa / mở khóa</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>Reed Switch</strong><div class="text-muted">@DoorSensorStatus.ToVietnamese(Model.SensorStatus)</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>DHT11</strong><div class="text-muted">@(device?.LastTemperature?.ToString("0.0") ?? "-") °C / @(device?.LastHumidity?.ToString("0.0") ?? "-") %</div></div></div>
+                    <div class="col-6"><div class="border rounded p-2"><strong>HC-SR04 / LED / Buzzer</strong><div class="text-muted">Khoảng cách & cảnh báo</div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

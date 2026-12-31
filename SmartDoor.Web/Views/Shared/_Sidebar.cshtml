@@ -1,0 +1,76 @@
+@inject SmartDoor.Web.Data.ApplicationDbContext Db
+@{
+    var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    string Active(string name) => ctrl == name.ToLowerInvariant() ? "active" : "";
+    var openAlerts = User.Identity?.IsAuthenticated == true ? Db.Alerts.Count(a => !a.IsResolved) : 0;
+}
+<aside class="sd-sidebar">
+    <a class="sd-brand" asp-controller="Dashboard" asp-action="Index">
+        <span class="sd-brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+        </span>
+        <span class="sd-brand-text">VDK</span>
+    </a>
+
+    <div class="sd-nav-group">Giám sát</div>
+    <a class="sd-nav-link @Active("Dashboard")" asp-controller="Dashboard" asp-action="Index" title="Tổng quan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="sd-nav-text">Tổng quan</span>
+    </a>
+    <a class="sd-nav-link @Active("Doors")" asp-controller="Doors" asp-action="Index" title="Giám sát cửa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h20"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+        <span class="sd-nav-text">Giám sát cửa</span>
+    </a>
+    <a class="sd-nav-link @Active("AccessLogs")" asp-controller="AccessLogs" asp-action="Index" title="Lịch sử ra vào">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+        <span class="sd-nav-text">Lịch sử ra vào</span>
+    </a>
+    <a class="sd-nav-link @Active("Alerts")" asp-controller="Alerts" asp-action="Index" title="Cảnh báo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="sd-nav-text flex-fill">Cảnh báo</span>
+        @if (openAlerts > 0)
+        {
+            <span class="badge bg-danger rounded-pill sd-nav-text">@openAlerts</span>
+        }
+    </a>
+
+    <div class="sd-nav-group">Quản lý</div>
+    <a class="sd-nav-link @Active("Users")" asp-controller="Users" asp-action="Index" title="Quản lý người dùng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="sd-nav-text">Người dùng</span>
+    </a>
+    <a class="sd-nav-link @Active("RfidCards")" asp-controller="RfidCards" asp-action="Index" title="Quản lý thẻ RFID">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span class="sd-nav-text">Thẻ RFID</span>
+    </a>
+    <a class="sd-nav-link @Active("Permissions")" asp-controller="Permissions" asp-action="Index" title="Phân quyền ra vào">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+        <span class="sd-nav-text">Phân quyền ra vào</span>
+    </a>
+    <a class="sd-nav-link @Active("Devices")" asp-controller="Devices" asp-action="Index" title="Thiết bị và cảm biến">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+        <span class="sd-nav-text">Thiết bị & cảm biến</span>
+    </a>
+    @if (User.IsInRole(RoleNames.Admin))
+    {
+        <a class="sd-nav-link @Active("Simulator")" asp-controller="Simulator" asp-action="Index" title="Mô phỏng thiết bị">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+            <span class="sd-nav-text">Mô phỏng thiết bị</span>
+        </a>
+    }
+
+    <div class="sd-nav-group">Hệ thống</div>
+    <a class="sd-nav-link @Active("Settings")" asp-controller="Settings" asp-action="Index" title="Cài đặt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="sd-nav-text">Cài đặt</span>
+    </a>
+    <div class="mt-auto pt-2 border-top border-secondary border-opacity-25">
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="sd-nav-link w-100 border-0 bg-transparent text-start" title="Đăng xuất">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span class="sd-nav-text">Đăng xuất</span>
+            </button>
+        </form>
+    </div>
+</aside>

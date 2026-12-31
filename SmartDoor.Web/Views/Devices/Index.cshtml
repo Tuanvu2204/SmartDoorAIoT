@@ -1,0 +1,114 @@
+@model List<Device>
+@{
+    ViewData["Title"] = "Quản lý thiết bị";
+    bool demoMode = ViewBag.DemoMode == true;
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<form id="deviceAntiForgery" style="display:none">@Html.AntiForgeryToken()</form>
+
+<div class="row g-3">
+    @foreach (var d in Model)
+    {
+        var badgeCls = d.Status == DeviceConnectionStatus.Online ? "bg-success"
+                     : d.Status == DeviceConnectionStatus.Offline ? "bg-danger"
+                     : "bg-secondary";
+        <div class="col-lg-6">
+            <div class="sd-card h-100">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h6 class="fw-bold mb-0">@d.DeviceName</h6>
+                        <div class="small text-muted">Mã: <code>@d.DeviceCode</code> · Cửa: @d.Door.Name</div>
+                    </div>
+                    <span id="devStatus-@d.DeviceId" class="badge @badgeCls">@DeviceConnectionStatus.ToVietnamese(d.Status)</span>
+                </div>
+
+                <div class="mb-2">
+                    <span class="badge-sim">@(d.IsSimulated ? "Thiết bị mô phỏng" : "ESP32 thật")</span>
+                </div>
+
+                <div class="small text-secondary mb-3">
+                    <div>Lần nhận gần nhất: <strong id="devSeen-@d.DeviceId">@VietnamTime.Format(d.LastSeen)</strong></div>
+                    <div>Số tín hiệu: <strong id="devCount-@d.DeviceId">@d.SignalCount</strong> · RSSI: <strong id="devRssi-@d.DeviceId">@(d.LastRssi?.ToString() ?? "-")</strong> dBm</div>
+                    <div>Nhiệt độ: <strong>@(d.LastTemperature?.ToString("0.0") ?? "-")</strong> °C · Độ ẩm: <strong>@(d.LastHumidity?.ToString("0.0") ?? "-")</strong> %</div>
+                    <div>Cảm biến cửa: <strong>@DoorSensorStatus.ToVietnamese(d.Door.SensorStatus)</strong></div>
+                </div>
+
+                @if (demoMode && isAdmin && d.IsSimulated)
+                {
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="startSimHeartbeat(@d.DeviceId)">Bắt đầu mô phỏng</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="stopSimHeartbeat(@d.DeviceId)">Dừng mô phỏng</button>
+                    </div>
+                    <form asp-action="SimulateSensor" method="post" class="row g-2 border-top pt-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="deviceId" value="@d.DeviceId" />
+                        <div class="col-4">
+                            <label class="form-label small mb-0">Nhiệt độ (°C)</label>
+                            <input type="number" step="0.1" name="temperature" class="form-control form-control-sm" value="@(d.LastTemperature ?? 26.5)" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small mb-0">Độ ẩm (%)</label>
+                            <input type="number" step="0.1" name="humidity" class="form-control form-control-sm" value="@(d.LastHumidity ?? 60)" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small mb-0">Cửa</label>
+                            <select name="doorStatus" class="form-select form-select-sm">
+                                <option value="Closed">Đóng</option>
+                                <option value="Open">Mở</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật cảm biến mô phỏng</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    var simTimers = {};
+    function getDevToken() {
+        var el = document.querySelector("#deviceAntiForgery input[name='__RequestVerificationToken']");
+        return el ? el.value : "";
+    }
+    async function sendHeartbeat(deviceId) {
+        var formData = new URLSearchParams();
+        formData.append("deviceId", deviceId);
+        var resp = await fetch("/Devices/SimulateHeartbeat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "RequestVerificationToken": getDevToken()
+            },
+            body: formData.toString()
+        });
+        if (resp.ok) {
+            var data = await resp.json();
+            var st = document.getElementById("devStatus-" + deviceId);
+            if (st) { st.className = "badge bg-success"; st.textContent = data.status; }
+            var sn = document.getElementById("devSeen-" + deviceId);
+            if (sn) sn.textContent = data.lastSeenVn;
+            var ct = document.getElementById("devCount-" + deviceId);
+            if (ct) ct.textContent = data.signalCount;
+            var rs = document.getElementById("devRssi-" + deviceId);
+            if (rs) rs.textContent = data.rssi;
+        }
+    }
+    function startSimHeartbeat(deviceId) {
+        stopSimHeartbeat(deviceId);
+        sendHeartbeat(deviceId);
+        simTimers[deviceId] = setInterval(function () { sendHeartbeat(deviceId); }, 5000);
+    }
+    function stopSimHeartbeat(deviceId) {
+        if (simTimers[deviceId]) {
+            clearInterval(simTimers[deviceId]);
+            delete simTimers[deviceId];
+        }
+    }
+</script>
+}
+

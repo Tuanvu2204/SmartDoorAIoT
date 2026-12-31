@@ -1,0 +1,90 @@
+@model SystemSetting
+@{
+    ViewData["Title"] = "Cài đặt hệ thống";
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="sd-card h-100">
+            <h6 class="fw-bold mb-3">Cấu hình chung</h6>
+            <div class="small text-muted mb-3">
+                Cơ sở dữ liệu đang chạy: <strong>@ViewBag.Provider</strong> · Chế độ mô phỏng: <strong>@(ViewBag.DemoMode == true ? "Bật" : "Tắt")</strong>
+            </div>
+            <form asp-action="Save" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small">Tên hệ thống</label>
+                    <input type="text" name="systemName" value="@Model.SystemName" class="form-control" @(isAdmin ? "" : "disabled") />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Ngưỡng mất tín hiệu thiết bị (giây)</label>
+                    <input type="number" name="offlineThresholdSeconds" value="@Model.OfflineThresholdSeconds" min="5" max="600" class="form-control" @(isAdmin ? "" : "disabled") />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Số lần quét từ chối liên tiếp để tạo cảnh báo</label>
+                    <input type="number" name="consecutiveDeniedThreshold" value="@Model.ConsecutiveDeniedThreshold" min="1" max="20" class="form-control" @(isAdmin ? "" : "disabled") />
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="showSampleData" value="true" id="chkSample" @(Model.ShowSampleData ? "checked" : "") @(isAdmin ? "" : "disabled") />
+                    <label class="form-check-label small" for="chkSample">Hiển thị dữ liệu mẫu trong chế độ Demo</label>
+                </div>
+                @if (isAdmin)
+                {
+                    <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình</button>
+                }
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sd-card h-100">
+            <h6 class="fw-bold mb-3">Đổi mật khẩu tài khoản</h6>
+            <form asp-action="ChangePassword" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small">Mật khẩu hiện tại</label>
+                    <input type="password" name="currentPassword" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                    <input type="password" name="newPassword" class="form-control" required minlength="6" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Xác nhận mật khẩu mới</label>
+                    <input type="password" name="confirmPassword" class="form-control" required minlength="6" />
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Đổi mật khẩu</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="sd-card mt-3">
+    <h6 class="fw-bold mb-3">Đội ngũ phát triển VDK</h6>
+    <div class="row g-3">
+        @{
+            var team = new (string Initials, string FullName, string Color)[]
+            {
+                ("TV", "Nguyễn Huỳnh Tuấn Vũ", "#2563EB"),
+                ("TK", "Huỳnh Lê Trung Kiên", "#0EA5E9"),
+                ("CB", "Nguyễn Chí Bảo", "#10B981"),
+                ("TV", "Phan Tiểu Vy", "#F59E0B"),
+                ("HD", "Phan Nguyễn Hoàng Duy", "#6366F1")
+            };
+        }
+        @foreach (var m in team)
+        {
+            <div class="col-6 col-md-4 col-lg">
+                <div class="border rounded-3 p-3 text-center h-100" style="border-color: var(--sd-border) !important;">
+                    <div class="mx-auto mb-2 rounded-circle d-flex align-items-center justify-content-center fw-bold text-white"
+                         style="width:48px;height:48px;background:@m.Color;">
+                        @m.Initials
+                    </div>
+                    <div class="small fw-semibold">@m.FullName</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+

@@ -1,0 +1,104 @@
+@model List<AccessPermission>
+@{
+    ViewData["Title"] = "Phân quyền ra vào";
+    var users = (List<User>)ViewBag.Users;
+    var primaryDoor = (Door?)ViewBag.PrimaryDoor;
+    var nowUtc = (DateTime)ViewBag.NowUtc;
+    var nowVn = VietnamTime.ToVietnam(nowUtc);
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+@if (isAdmin)
+{
+    <div class="sd-card mb-3">
+        <h6 class="fw-bold mb-2">Cấp quyền ra vào @(primaryDoor?.Name ?? "Cửa thông minh") (giờ Việt Nam UTC+7)</h6>
+        <form asp-action="Create" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <label class="form-label small">Người dùng</label>
+                <select name="userId" class="form-select form-select-sm" required>
+                    @foreach (var u in users)
+                    {
+                        <option value="@u.UserId">@u.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Bắt đầu</label>
+                <input type="datetime-local" name="validFromVn" class="form-control form-control-sm" value="@nowVn.AddMinutes(-5).ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Kết thúc</label>
+                <input type="datetime-local" name="validToVn" class="form-control form-control-sm" value="@nowVn.AddDays(30).ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Cấp quyền</button>
+            </div>
+        </form>
+    </div>
+}
+
+<div class="sd-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Người dùng</th>
+                    <th>Bắt đầu (VN)</th>
+                    <th>Kết thúc (VN)</th>
+                    <th>Trạng thái</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    string stateText;
+                    string badgeCls;
+                    if (!p.IsActive)
+                    {
+                        stateText = "Đã thu hồi";
+                        badgeCls = "bg-secondary";
+                    }
+                    else if (nowUtc < p.ValidFrom)
+                    {
+                        stateText = "Sắp có hiệu lực";
+                        badgeCls = "bg-info text-dark";
+                    }
+                    else if (nowUtc >= p.ValidTo)
+                    {
+                        stateText = "Hết hạn";
+                        badgeCls = "bg-warning text-dark";
+                    }
+                    else
+                    {
+                        stateText = "Có hiệu lực";
+                        badgeCls = "bg-success";
+                    }
+                    <tr>
+                        <td class="fw-semibold">@p.User.FullName</td>
+                        <td class="small">@VietnamTime.Format(p.ValidFrom, "dd/MM/yyyy HH:mm")</td>
+                        <td class="small">@VietnamTime.Format(p.ValidTo, "dd/MM/yyyy HH:mm")</td>
+                        <td><span class="badge @badgeCls">@stateText</span></td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-end">
+                                @if (p.IsActive)
+                                {
+                                    <form asp-action="Revoke" method="post" class="d-inline" onsubmit="return confirm('Xác nhận thu hồi quyền này?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="permissionId" value="@p.PermissionId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Thu hồi</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

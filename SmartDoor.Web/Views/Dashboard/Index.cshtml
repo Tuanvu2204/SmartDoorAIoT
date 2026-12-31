@@ -1,0 +1,260 @@
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Tổng quan – Cửa thông minh";
+    var range = (string)ViewBag.Range;
+    var recentLogs = (List<AccessLog>)ViewBag.RecentLogs;
+    var primaryDoor = (Door?)ViewBag.PrimaryDoor;
+    var primaryDevice = (Device?)ViewBag.PrimaryDevice;
+    var cards = (List<RfidCard>)ViewBag.Cards;
+    bool demoMode = ViewBag.DemoMode == true;
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+    var lastLog = recentLogs.FirstOrDefault();
+    var isOpen = primaryDoor?.SensorStatus == DoorSensorStatus.Open;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="btn-group btn-group-sm" role="group">
+        <a asp-action="Index" asp-route-range="today" class="btn @(range == "today" ? "btn-primary" : "btn-outline-primary")">Hôm nay</a>
+        <a asp-action="Index" asp-route-range="7d" class="btn @(range == "7d" ? "btn-primary" : "btn-outline-primary")">7 ngày</a>
+        <a asp-action="Index" asp-route-range="30d" class="btn @(range == "30d" ? "btn-primary" : "btn-outline-primary")">30 ngày</a>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        @if (demoMode)
+        {
+            <span class="badge-sim">Chế độ Mô phỏng</span>
+        }
+        @if (demoMode && isAdmin && primaryDoor != null)
+        {
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#scanModal">
+                Thử quét thẻ RFID
+            </button>
+        }
+    </div>
+</div>
+
+<div class="sd-stat-grid">
+    <div class="sd-stat-card">
+        <div class="sd-stat-label">Tổng lượt xác thực</div>
+        <div class="sd-stat-value" id="statTotal">@ViewBag.TotalScans</div>
+    </div>
+    <div class="sd-stat-card">
+        <div class="sd-stat-label">Xác thực thành công</div>
+        <div class="sd-stat-value text-success" id="statAllowed">@ViewBag.AllowedScans</div>
+    </div>
+    <div class="sd-stat-card">
+        <div class="sd-stat-label">Xác thực thất bại</div>
+        <div class="sd-stat-value text-danger" id="statDenied">@ViewBag.DeniedScans</div>
+    </div>
+    <div class="sd-stat-card">
+        <div class="sd-stat-label">Cảnh báo chưa xử lý</div>
+        <div class="sd-stat-value text-warning" id="statAlerts">@ViewBag.OpenAlerts</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="sd-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Trạng thái Cửa thông minh</h6>
+                @if (primaryDevice != null)
+                {
+                    var badgeCls = primaryDevice.Status == DeviceConnectionStatus.Online ? "bg-success"
+                                 : primaryDevice.Status == DeviceConnectionStatus.Offline ? "bg-danger"
+                                 : "bg-secondary";
+                    <span class="badge @badgeCls">ESP32: @DeviceConnectionStatus.ToVietnamese(primaryDevice.Status)</span>
+                }
+            </div>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div style="width:92px;height:130px;perspective:400px;background:#e2e8f0;border-radius:8px;padding:6px;display:flex;align-items:stretch;">
+                    <div style="width:100%;background:@(isOpen ? "#22c55e" : "#1e3a8a");border-radius:5px;transform-origin:left center;transform:@(isOpen ? "rotateY(-42deg)" : "rotateY(0deg)");transition:transform .4s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;">
+                        @(isOpen ? "🔓" : "🔒")
+                    </div>
+                </div>
+                <div class="small flex-fill">
+                    <div class="mb-1">Cánh cửa (Reed Switch): <strong>@DoorSensorStatus.ToVietnamese(primaryDoor?.SensorStatus)</strong></div>
+                    <div class="mb-1">Khóa (Servo SG90): <strong>@(lastLog?.Result == AccessResults.Allowed ? "Sẵn sàng mở khóa (mô phỏng)" : "Đang khóa")</strong></div>
+                    <div class="mb-1">Wi-Fi RSSI: <strong>@(primaryDevice?.LastRssi?.ToString() ?? "-")</strong> dBm</div>
+                    <div class="mb-1">DHT11: <strong>@(primaryDevice?.LastTemperature?.ToString("0.0") ?? "-") °C</strong> · <strong>@(primaryDevice?.LastHumidity?.ToString("0.0") ?? "-") %</strong></div>
+                    <div class="text-muted">Cập nhật: @VietnamTime.Format(primaryDoor?.LastSensorUpdateUtc ?? primaryDevice?.LastSeen, "HH:mm:ss dd/MM")</div>
+                </div>
+            </div>
+            <div class="p-2 rounded font-monospace small" style="background:#0f172a;color:#86efac;border:2px solid #334155;">
+                <div>LCD 16x2: VDK SMART DOOR</div>
+                <div id="lcdLine2">
+                    @(lastLog == null ? "READY - QUET THE" : (lastLog.Result == AccessResults.Allowed ? "HOP LE: CHO PHEP" : "TU CHOI TRUY CAP"))
+                </div>
+            </div>
+            <div class="d-flex gap-3 mt-2 small">
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:@(lastLog?.Result == AccessResults.Allowed ? "#22c55e" : "#cbd5e1");"></span> LED xanh</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:@(lastLog?.Result == AccessResults.Denied ? "#ef4444" : "#cbd5e1");"></span> LED đỏ</span>
+                <span>🔔 Buzzer: @(lastLog?.Result == AccessResults.Denied ? "Cảnh báo" : "Chờ")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sd-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Biểu đồ lượt xác thực theo ngày</h6>
+                <span class="small text-muted">Người dùng hoạt động: <strong>@ViewBag.ActiveUsers</strong></span>
+            </div>
+            <div class="sd-chart-wrap">
+                <canvas id="accessChart"></canvas>
+            </div>
+            <div class="d-flex gap-3 small mt-1">
+                <span><span style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:2px;"></span> Thành công</span>
+                <span><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;"></span> Thất bại</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sd-card">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Lịch sử xác thực gần nhất</h6>
+        <a asp-controller="AccessLogs" asp-action="Index" class="small">Xem tất cả</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Thời gian (VN)</th>
+                    <th>Người thực hiện</th>
+                    <th>Phương thức</th>
+                    <th>UID</th>
+                    <th>Kết quả</th>
+                    <th>Lý do</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (recentLogs.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-3">Chưa có lịch sử xác thực.</td></tr>
+            }
+            else
+            {
+                foreach (var l in recentLogs)
+                {
+                    <tr>
+                        <td class="text-nowrap small">@VietnamTime.Format(l.AccessTime)</td>
+                        <td>@(l.User?.FullName ?? "Khách / Thẻ lạ")</td>
+                        <td>@l.AuthMethod</td>
+                        <td><code>@l.CardUidAtScan</code></td>
+                        <td>
+                            @if (l.Result == AccessResults.Allowed)
+                            {
+                                <span class="badge bg-success">Thành công</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Thất bại</span>
+                            }
+                        </td>
+                        <td class="small">@l.Reason</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (demoMode && isAdmin && primaryDoor != null)
+{
+    <div class="modal fade" id="scanModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Thử quét thẻ RFID RC522 <span class="badge-sim ms-1">Mô phỏng</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-2">Áp dụng cho: <strong>@primaryDoor.Name</strong></div>
+                    <div class="mb-3">
+                        <label class="form-label">Chọn thẻ có sẵn (tùy chọn)</label>
+                        <select id="simCardSelect" class="form-select" onchange="if(this.value) document.getElementById('simCardUid').value = this.value;">
+                            <option value="">-- Nhập UID thủ công bên dưới --</option>
+                            @foreach (var c in cards)
+                            {
+                                <option value="@c.CardUid">@c.CardUid - @c.User.FullName (@c.Status)</option>
+                            }
+                            <option value="FFFFFFFF">FFFFFFFF - Thẻ chưa đăng ký</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">UID thẻ (hex)</label>
+                        <input type="text" id="simCardUid" class="form-control" value="A1B2C301" placeholder="Ví dụ: A1B2C301" />
+                    </div>
+                    <div id="simScanResult"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" id="btnSubmitScan" class="btn btn-primary">Quét thẻ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <form id="antiForgeryForm" style="display:none">@Html.AntiForgeryToken()</form>
+}
+
+@section Scripts {
+<script>
+    (function () {
+        var labels = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartLabels));
+        var allowed = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartAllowed));
+        var denied = @Html.Raw(JsonSerializer.Serialize(ViewBag.ChartDenied));
+        window.renderAccessChart("accessChart", labels, allowed, denied);
+        window.addEventListener("resize", function () {
+            window.renderAccessChart("accessChart", labels, allowed, denied);
+        });
+
+        var btn = document.getElementById("btnSubmitScan");
+        if (btn) {
+            btn.addEventListener("click", async function () {
+                btn.disabled = true;
+                var origText = btn.textContent;
+                btn.textContent = "Đang gửi...";
+                var resBox = document.getElementById("simScanResult");
+                var tokenInput = document.querySelector("#antiForgeryForm input[name='__RequestVerificationToken']");
+                var token = tokenInput ? tokenInput.value : "";
+
+                try {
+                    var resp = await fetch("/api/simulator/scan", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": token
+                        },
+                        body: JSON.stringify({
+                            doorId: @(primaryDoor?.DoorId ?? 0),
+                            cardUid: document.getElementById("simCardUid").value,
+                            requestId: window.smartDoorNewRequestId()
+                        })
+                    });
+                    var data = await resp.json();
+                    if (!resp.ok) {
+                        resBox.innerHTML = '<div class="alert alert-danger small mb-0">' + (data.error || "Có lỗi xảy ra.") + '</div>';
+                    } else {
+                        var isAllowed = data.decision === "Allowed";
+                        var lcd = document.getElementById("lcdLine2");
+                        if (lcd) lcd.textContent = isAllowed ? "HOP LE: CHO PHEP" : "TU CHOI TRUY CAP";
+                        resBox.innerHTML =
+                            '<div class="sd-scan-result ' + (isAllowed ? "allowed" : "denied") + '">' +
+                            '<div class="fw-bold mb-1">' + data.decisionText + ' (Mô phỏng)</div>' +
+                            '<div class="small">Người dùng: <strong>' + (data.userName || "Khách / Thẻ lạ") + '</strong> · UID: <code>' + data.cardUid + '</code></div>' +
+                            '<div class="small">Thời gian: ' + data.accessTimeVn + '</div>' +
+                            '<div class="small">Lý do: ' + data.reason + '</div>' +
+                            '<div class="mt-2"><a class="small fw-semibold" href="/Dashboard?range=@range">Làm mới Tổng quan</a> · <a class="small" href="/AccessLogs">Xem lịch sử</a></div>' +
+                            '</div>';
+                    }
+                } catch (e) {
+                    resBox.innerHTML = '<div class="alert alert-danger small mb-0">Không thể kết nối máy chủ.</div>';
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                }
+            });
+        }
+    })();
+</script>
+}
