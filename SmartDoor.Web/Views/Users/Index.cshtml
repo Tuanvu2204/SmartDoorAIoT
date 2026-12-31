@@ -1,0 +1,178 @@
+@model List<SmartDoor.Web.Models.ViewModels.UserListItemViewModel>
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+    var roles = (List<Role>)ViewBag.Roles;
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <form method="get" class="d-flex gap-2">
+        <input type="text" name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Tìm tên hoặc email..." />
+        <button class="btn btn-sm btn-outline-primary" type="submit">Tìm</button>
+    </form>
+    @if (isAdmin)
+    {
+        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">+ Thêm người dùng</button>
+    }
+</div>
+
+<div class="sd-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Vai trò</th>
+                    <th>Số thẻ</th>
+                    <th>Trạng thái</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td><span class="badge bg-light text-dark border">@u.RoleName</span></td>
+                        <td>@u.CardCount</td>
+                        <td>
+                            @if (u.Status == EntityStatus.Active)
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Đã khóa</span>
+                            }
+                        </td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editUserModal"
+                                        data-user-id="@u.UserId"
+                                        data-full-name="@u.FullName"
+                                        data-email="@u.Email"
+                                        data-role="@u.RoleName">
+                                    Sửa
+                                </button>
+                                <form asp-action="ToggleStatus" method="post" class="d-inline" onsubmit="return confirm('Xác nhận đổi trạng thái người dùng này?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                    <button type="submit" class="btn btn-sm @(u.Status == EntityStatus.Active ? "btn-outline-warning" : "btn-outline-success")">
+                                        @(u.Status == EntityStatus.Active ? "Khóa" : "Mở lại")
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Xác nhận xóa người dùng @u.FullName? Lịch sử ra vào vẫn được giữ lại.');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form asp-action="Create" method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">Thêm người dùng mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Họ và tên</label>
+                        <input type="text" name="fullName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu (tối thiểu 6 ký tự)</label>
+                        <input type="password" name="password" class="form-control" required minlength="6" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Vai trò</label>
+                        <select name="roleName" class="form-select">
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r.RoleName">@r.RoleName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form asp-action="Edit" method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" id="editUserId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Chỉnh sửa người dùng</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Họ và tên</label>
+                        <input type="text" name="fullName" id="editFullName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" id="editEmail" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Vai trò</label>
+                        <select name="roleName" id="editRoleName" class="form-select">
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r.RoleName">@r.RoleName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @section Scripts {
+    <script>
+        var editModal = document.getElementById("editUserModal");
+        if (editModal) {
+            editModal.addEventListener("show.bs.modal", function (event) {
+                var btn = event.relatedTarget;
+                document.getElementById("editUserId").value = btn.getAttribute("data-user-id");
+                document.getElementById("editFullName").value = btn.getAttribute("data-full-name");
+                document.getElementById("editEmail").value = btn.getAttribute("data-email");
+                document.getElementById("editRoleName").value = btn.getAttribute("data-role");
+            });
+        }
+    </script>
+    }
+}
+

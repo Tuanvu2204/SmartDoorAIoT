@@ -1,0 +1,97 @@
+﻿@inject SmartDoor.Web.Data.ApplicationDbContext Db
+@inject SmartDoor.Web.Services.SystemSettingService SettingsService
+@{
+    var sysName = (await SettingsService.GetCurrentAsync()).SystemName;
+    if (string.IsNullOrWhiteSpace(sysName) || sysName.Contains("SMART DOOR", StringComparison.OrdinalIgnoreCase))
+    {
+        sysName = "VDK";
+    }
+    var openAlerts = User.Identity?.IsAuthenticated == true ? Db.Alerts.Count(a => !a.IsResolved) : 0;
+    var userName = User.Identity?.Name ?? "Người dùng";
+    var initials = string.Join("", userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(s => char.ToUpperInvariant(s[0])));
+    var roleText = User.IsInRole(RoleNames.Admin) ? "Quản trị viên" : "Giám sát viên";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @sysName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="sd-shell">
+        <partial name="_Sidebar" />
+        <div class="sd-main">
+            <header class="sd-header">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="sd-icon-btn d-none d-lg-inline-flex" onclick="toggleSmartDoorSidebar()" title="Thu gọn / Mở rộng menu">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="fw-bold fs-6">@ViewData["Title"]</div>
+                </div>
+                <div class="d-flex align-items-center gap-2 gap-md-3 flex-wrap">
+                    <span class="small text-muted font-monospace d-none sm-inline" id="sdLiveClock">--:--:--</span>
+                    <button type="button" class="sd-icon-btn" onclick="toggleSmartDoorTheme()" title="Chuyển sáng / tối">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    </button>
+                    <a asp-controller="Alerts" asp-action="Index" class="sd-icon-btn position-relative text-decoration-none" title="Cảnh báo">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                        @if (openAlerts > 0)
+                        {
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem;">@openAlerts</span>
+                        }
+                    </a>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="sd-avatar">@initials</span>
+                        <div class="d-none d-sm-block lh-sm">
+                            <div class="small fw-semibold">@userName</div>
+                            <div class="text-muted" style="font-size:0.72rem;">@roleText</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            <main class="sd-content">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+            <footer class="px-4 py-3 border-top small text-muted text-center" style="border-color: var(--sd-border) !important;">
+                <div class="fw-semibold">© 2026 VDK. All rights reserved.</div>
+                <div>Hệ thống quản lý và giám sát cửa thông minh ứng dụng IoT.</div>
+                <div>Phát triển bởi nhóm VDK.</div>
+            </footer>
+        </div>
+    </div>
+}
+else
+{
+    @RenderBody()
+}
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/lib/signalr/signalr.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/dashboard.js" asp-append-version="true"></script>
+<script src="~/js/realtime.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+

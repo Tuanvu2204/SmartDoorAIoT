@@ -1,0 +1,263 @@
+@{
+    ViewData["Title"] = "Mô phỏng thiết bị – VDK";
+    bool demoMode = ViewBag.DemoMode == true;
+    var primaryDoor = (Door?)ViewBag.PrimaryDoor;
+    var primaryDevice = (Device?)ViewBag.PrimaryDevice;
+    var cards = (List<RfidCard>)ViewBag.Cards;
+}
+
+@if (!demoMode)
+{
+    <div class="alert alert-warning">
+        Chế độ mô phỏng đang tắt. Bật <code>SmartDoor:DemoMode = true</code> trong môi trường Demo để sử dụng trang này.
+    </div>
+}
+else
+{
+    <form id="simAntiForgery" style="display:none">@Html.AntiForgeryToken()</form>
+
+    <div class="alert alert-info small py-2 mb-3">
+        <strong>Lưu ý:</strong> Toàn bộ thao tác tại đây là <strong>Mô phỏng</strong> dành cho Admin trong chế độ Demo. Không gửi lệnh điều khiển tới phần cứng ESP32-S3 thật.
+    </div>
+
+    <div class="row g-3">
+        <!-- Cột 1: RFID RC522 + LCD 16x2 + LED + Buzzer -->
+        <div class="col-lg-4">
+            <div class="sd-card h-100">
+                <h6 class="fw-bold mb-3">RFID RC522 & LCD 16x2</h6>
+                <div class="p-3 rounded font-monospace mb-3" style="background:#0F172A;color:#86EFAC;border:2px solid #334155;">
+                    <div id="simLcd1">VDK SMART DOOR  </div>
+                    <div id="simLcd2">QUET THE RFID   </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-3 small">
+                    <span><span id="simLedGreen" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#CBD5E1;margin-right:4px;"></span> LED xanh</span>
+                    <span><span id="simLedRed" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#CBD5E1;margin-right:4px;"></span> LED đỏ</span>
+                    <label class="form-check-label">
+                        <input type="checkbox" id="simBuzzerEnabled" class="form-check-input me-1" checked /> Buzzer
+                    </label>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small">Chọn thẻ RFID có sẵn</label>
+                    <select id="simCardSelect" class="form-select form-select-sm" onchange="if(this.value) document.getElementById('simUidInput').value=this.value;">
+                        <option value="">-- Nhập UID thủ công --</option>
+                        @foreach (var c in cards)
+                        {
+                            <option value="@c.CardUid">@c.CardUid - @c.User.FullName (@c.Status)</option>
+                        }
+                        <option value="FFFFFFFF">FFFFFFFF - Thẻ chưa đăng ký</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">UID thẻ (hex)</label>
+                    <input type="text" id="simUidInput" class="form-control form-control-sm" value="A1B2C301" />
+                </div>
+                <button type="button" id="btnSimScan" class="btn btn-primary btn-sm w-100">Quét thẻ RFID</button>
+                <div id="simRfidResult" class="mt-2 small"></div>
+            </div>
+        </div>
+
+        <!-- Cột 2: Keypad 4x4 -->
+        <div class="col-lg-4">
+            <div class="sd-card h-100">
+                <h6 class="fw-bold mb-3">Keypad 4x4 (Mô phỏng PIN)</h6>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">Người dùng xác thực PIN</label>
+                    <select id="simPinUserSelect" class="form-select form-select-sm">
+                        <option value="">-- Chọn người dùng --</option>
+                        @foreach (var u in (List<User>)(ViewBag.Users ?? new List<User>()))
+                        {
+                            <option value="@u.UserId">@u.FullName (@u.Status)</option>
+                        }
+                    </select>
+                </div>
+                <input type="password" id="simPinDisplay" class="form-control text-center font-monospace fs-5 mb-3" readonly placeholder="••••" maxlength="8" />
+                <div class="d-grid gap-2" style="grid-template-columns: repeat(4, 1fr);">
+                    @foreach (var k in new[] { "1","2","3","A","4","5","6","B","7","8","9","C","*","0","#","D" })
+                    {
+                        var btnClass = k == "#" ? "btn-success" : (k == "*" ? "btn-warning" : "btn-outline-secondary");
+                        <button type="button" class="btn @btnClass fw-bold py-2" onclick="keypadPress('@k')">@k</button>
+                    }
+                </div>
+                <div class="small text-muted mt-2">Phím <code>*</code> xóa · Phím <code>#</code> xác nhận</div>
+                <div id="simPinMsg" class="small mt-2"></div>
+            </div>
+        </div>
+
+        <!-- Cột 3: Servo SG90, Reed Switch, DHT11, HC-SR04, ESP32 -->
+        <div class="col-lg-4">
+            <div class="sd-card h-100">
+                <h6 class="fw-bold mb-3">Cửa, Cảm biến & ESP32-S3</h6>
+                <div class="d-flex justify-content-between align-items-center mb-2 small">
+                    <span>Servo SG90 (Chốt khóa):</span>
+                    <strong id="simServoState" class="text-danger">Đang khóa</strong>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3 small">
+                    <span>Reed Switch (Cánh cửa):</span>
+                    <strong id="simReedState">@DoorSensorStatus.ToVietnamese(primaryDoor?.SensorStatus)</strong>
+                </div>
+                <div class="d-flex gap-2 mb-3">
+                    <form asp-controller="Doors" asp-action="SimulateSensorStatus" method="post" class="flex-fill">
+                        @Html.AntiForgeryToken()
+                        <button name="sensorStatus" value="Open" class="btn btn-sm btn-outline-primary w-100">Mở cửa</button>
+                    </form>
+                    <form asp-controller="Doors" asp-action="SimulateSensorStatus" method="post" class="flex-fill">
+                        @Html.AntiForgeryToken()
+                        <button name="sensorStatus" value="Closed" class="btn btn-sm btn-outline-secondary w-100">Đóng cửa</button>
+                    </form>
+                </div>
+
+                @if (primaryDevice != null)
+                {
+                    <form asp-controller="Devices" asp-action="SimulateSensor" method="post" class="border-top pt-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="deviceId" value="@primaryDevice.DeviceId" />
+                        <label class="form-label small mb-0">DHT11 Nhiệt độ: <strong id="lblTemp">@(primaryDevice.LastTemperature ?? 26.5)</strong> °C</label>
+                        <input type="range" name="temperature" min="10" max="50" step="0.5" value="@(primaryDevice.LastTemperature ?? 26.5)" class="form-range" oninput="document.getElementById('lblTemp').textContent=this.value;" />
+
+                        <label class="form-label small mb-0">DHT11 Độ ẩm: <strong id="lblHum">@(primaryDevice.LastHumidity ?? 60)</strong> %</label>
+                        <input type="range" name="humidity" min="20" max="95" step="1" value="@(primaryDevice.LastHumidity ?? 60)" class="form-range" oninput="document.getElementById('lblHum').textContent=this.value;" />
+
+                        <label class="form-label small mb-0">HC-SR04 Khoảng cách: <strong id="lblDist">@(primaryDevice.LastDistanceCm?.ToString("0") ?? "Chưa đo")</strong> cm</label>
+                        <input type="range" name="distanceCm" min="0" max="200" step="1" value="@(primaryDevice.LastDistanceCm ?? 45)" class="form-range mb-2" oninput="document.getElementById('lblDist').textContent=this.value;" />
+
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Gửi dữ liệu cảm biến</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    function playBeep(freq, ms) {
+        if (!document.getElementById("simBuzzerEnabled")?.checked) return;
+        try {
+            var ctx = new (window.AudioContext || window.webkitAudioContext)();
+            var osc = ctx.createOscillator();
+            osc.frequency.value = freq;
+            osc.connect(ctx.destination);
+            osc.start();
+            setTimeout(function () { osc.stop(); ctx.close(); }, ms);
+        } catch (e) { }
+    }
+
+    function setLcd(l1, l2) {
+        document.getElementById("simLcd1").textContent = (l1 || "").substring(0, 16);
+        document.getElementById("simLcd2").textContent = (l2 || "").substring(0, 16);
+    }
+
+    async function keypadPress(k) {
+        var inp = document.getElementById("simPinDisplay");
+        var msg = document.getElementById("simPinMsg");
+        if (k === "*") {
+            inp.value = "";
+            msg.textContent = "";
+            setLcd("VDK SMART DOOR", "NHAP MA PIN");
+            return;
+        }
+        if (k === "#") {
+            var userId = parseInt(document.getElementById("simPinUserSelect")?.value || "0", 10);
+            if (!userId) {
+                msg.innerHTML = '<span class="text-danger">Vui lòng chọn người dùng.</span>';
+                return;
+            }
+            if (!inp.value) {
+                msg.innerHTML = '<span class="text-danger">Vui lòng nhập mã PIN.</span>';
+                return;
+            }
+            var pinValue = inp.value;
+            inp.value = "";
+            var token = document.querySelector("#simAntiForgery input[name='__RequestVerificationToken']")?.value || "";
+            try {
+                var resp = await fetch("/api/simulator/pin", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+                    body: JSON.stringify({
+                        doorId: @(primaryDoor?.DoorId ?? 0),
+                        userId: userId,
+                        pin: pinValue,
+                        requestId: window.smartDoorNewRequestId()
+                    })
+                });
+                var data = await resp.json();
+                var ledG = document.getElementById("simLedGreen");
+                var ledR = document.getElementById("simLedRed");
+                var servo = document.getElementById("simServoState");
+                if (!resp.ok) {
+                    msg.innerHTML = '<span class="text-danger">' + (data.error || "Lỗi xác thực PIN") + '</span>';
+                    ledG.style.background = "#CBD5E1"; ledR.style.background = "#EF4444";
+                    setLcd("LOI PIN", "THU LAI");
+                    playBeep(240, 220);
+                } else if (data.decision === "Allowed") {
+                    ledG.style.background = "#10B981"; ledR.style.background = "#CBD5E1";
+                    servo.textContent = "Đã mở khóa (mô phỏng)"; servo.className = "text-success";
+                    setLcd("PIN HOP LE", "MO KHOA");
+                    playBeep(880, 140);
+                    msg.innerHTML = '<span class="text-success fw-semibold">' + data.decisionText + ' – ' + (data.userName || "") + '</span><div class="text-muted">' + data.reason + '</div>';
+                } else {
+                    ledG.style.background = "#CBD5E1"; ledR.style.background = "#EF4444";
+                    servo.textContent = "Đang khóa"; servo.className = "text-danger";
+                    setLcd("TU CHOI PIN", "SAI HOAC KHOA");
+                    playBeep(240, 280);
+                    msg.innerHTML = '<span class="text-danger fw-semibold">' + data.decisionText + '</span><div class="text-muted">' + data.reason + '</div>';
+                }
+            } catch (e) {
+                msg.innerHTML = '<span class="text-danger">Lỗi kết nối máy chủ. Không mở khóa.</span>';
+                setLcd("MAT KET NOI", "KHONG MO KHOA");
+                playBeep(200, 300);
+            }
+            return;
+        }
+        if (inp.value.length < 8 && /^[0-9]$/.test(k)) {
+            inp.value += k;
+            playBeep(520, 40);
+        }
+    }
+
+    document.getElementById("btnSimScan")?.addEventListener("click", async function () {
+        var btn = this;
+        btn.disabled = true;
+        var token = document.querySelector("#simAntiForgery input[name='__RequestVerificationToken']")?.value || "";
+        var resEl = document.getElementById("simRfidResult");
+        try {
+            var resp = await fetch("/api/simulator/scan", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+                body: JSON.stringify({
+                    doorId: @(primaryDoor?.DoorId ?? 0),
+                    cardUid: document.getElementById("simUidInput").value,
+                    requestId: window.smartDoorNewRequestId()
+                })
+            });
+            var data = await resp.json();
+            var ledG = document.getElementById("simLedGreen");
+            var ledR = document.getElementById("simLedRed");
+            var servo = document.getElementById("simServoState");
+            if (!resp.ok) {
+                resEl.innerHTML = '<div class="text-danger">' + (data.error || "Lỗi") + '</div>';
+                ledG.style.background = "#CBD5E1"; ledR.style.background = "#EF4444";
+                setLcd("LOI DU LIEU", "THU LAI");
+                playBeep(260, 220);
+            } else if (data.decision === "Allowed") {
+                ledG.style.background = "#10B981"; ledR.style.background = "#CBD5E1";
+                servo.textContent = "Đã mở khóa (mô phỏng)"; servo.className = "text-success";
+                setLcd("XAC THUC OK", "MO KHOA");
+                playBeep(880, 140);
+                resEl.innerHTML = '<div class="text-success fw-semibold">' + data.decisionText + ' – ' + (data.userName || "") + '</div><div class="text-muted">' + data.reason + '</div>';
+            } else {
+                ledG.style.background = "#CBD5E1"; ledR.style.background = "#EF4444";
+                servo.textContent = "Đang khóa"; servo.className = "text-danger";
+                setLcd("TU CHOI", "THE KHONG HOP LE");
+                playBeep(240, 280);
+                resEl.innerHTML = '<div class="text-danger fw-semibold">' + data.decisionText + '</div><div class="text-muted">' + data.reason + '</div>';
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    });
+</script>
+}
+

@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Đăng nhập";
+    bool needsSetup = ViewBag.NeedsSetup == true;
+    bool isLocal = ViewBag.IsLocal == true;
+}
+<div class="sd-login-shell">
+    <div class="sd-login-card">
+        <div class="sd-login-hero">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="sd-brand-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h20"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+                    </span>
+                    <span class="fw-bold fs-5">VDK</span>
+                </div>
+                <h2 class="fw-bold mb-2">An toàn trong từng lần truy cập</h2>
+                <p class="small opacity-75 mb-0">Hệ thống quản lý và giám sát một cửa thông minh ứng dụng ESP32-S3, RFID RC522 và cảm biến IoT.</p>
+            </div>
+            <div class="my-4 d-flex justify-content-center">
+                <svg width="150" height="150" viewBox="0 0 160 160" fill="none">
+                    <rect x="34" y="18" width="92" height="124" rx="10" fill="rgba(255,255,255,0.08)" stroke="#60A5FA" stroke-width="2"/>
+                    <rect x="44" y="28" width="72" height="104" rx="6" fill="rgba(37,99,235,0.35)" stroke="#93C5FD" stroke-width="1.5"/>
+                    <circle cx="102" cy="80" r="6" fill="#38BDF8"/>
+                    <rect x="130" y="64" width="18" height="32" rx="4" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
+                    <circle cx="139" cy="75" r="3" fill="#10B981" class="sd-pulse"/>
+                </svg>
+            </div>
+            <div class="small opacity-75">VDK · Hệ thống quản lý và giám sát cửa thông minh ứng dụng IoT</div>
+        </div>
+
+        <div class="sd-login-form">
+            <h4 class="fw-bold mb-1">Đăng nhập hệ thống</h4>
+            <p class="text-muted small mb-4">Nhập tài khoản quản trị hoặc giám sát viên để tiếp tục.</p>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success small">@TempData["Success"]</div>
+            }
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger small">@ViewBag.Error</div>
+            }
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Email</label>
+                    <input type="email" name="email" class="form-control" required autofocus placeholder="admin@smartdoor.local" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mật khẩu</label>
+                    <div class="input-group">
+                        <input type="password" id="loginPassword" name="password" class="form-control" required />
+                        <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('loginPassword', this)">Hiện</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">Đăng nhập</button>
+            </form>
+
+            @if (needsSetup && isLocal)
+            {
+                <hr />
+                <div class="text-center">
+                    <p class="small text-muted mb-2">Hệ thống chưa có quản trị viên.</p>
+                    <a asp-action="Setup" class="btn btn-outline-primary btn-sm">Tạo tài khoản quản trị lần đầu</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

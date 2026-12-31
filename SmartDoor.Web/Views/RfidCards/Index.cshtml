@@ -1,0 +1,92 @@
+@model List<RfidCard>
+@{
+    ViewData["Title"] = "Quản lý thẻ RFID";
+    var users = (List<User>)ViewBag.Users;
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+@if (isAdmin)
+{
+    <div class="sd-card mb-3">
+        <h6 class="fw-bold mb-2">Đăng ký thẻ RFID mới</h6>
+        <form asp-action="Create" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <label class="form-label small">Chủ thẻ</label>
+                <select name="userId" class="form-select form-select-sm" required>
+                    @foreach (var u in users)
+                    {
+                        <option value="@u.UserId">@u.FullName (@u.Email)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small">UID thẻ (4, 7 hoặc 10 byte hex)</label>
+                <input type="text" name="cardUid" class="form-control form-control-sm" placeholder="VD: A1:B2:C3:09" required />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Đăng ký thẻ</button>
+            </div>
+        </form>
+    </div>
+}
+
+<div class="sd-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>UID</th>
+                    <th>Chủ thẻ</th>
+                    <th>Trạng thái</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td><code>@c.CardUid</code></td>
+                        <td>@c.User.FullName</td>
+                        <td>
+                            @if (c.Status == EntityStatus.Active)
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                            else if (c.Status == EntityStatus.Locked)
+                            {
+                                <span class="badge bg-warning text-dark">Bị khóa</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Đã thu hồi</span>
+                            }
+                        </td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-end">
+                                <form asp-action="ChangeStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cardId" value="@c.CardId" />
+                                    @if (c.Status == EntityStatus.Active)
+                                    {
+                                        <button name="status" value="@EntityStatus.Locked" class="btn btn-sm btn-outline-warning">Khóa</button>
+                                        <button name="status" value="@EntityStatus.Revoked" class="btn btn-sm btn-outline-danger" onclick="return confirm('Thu hồi thẻ này?');">Thu hồi</button>
+                                    }
+                                    else
+                                    {
+                                        <button name="status" value="@EntityStatus.Active" class="btn btn-sm btn-outline-success">Mở khóa</button>
+                                    }
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SmartDoor.Tests/SmartDoor.Tests.csproj" />
+  <Project Path="SmartDoor.Web/SmartDoor.Web.csproj" />
+</Solution>

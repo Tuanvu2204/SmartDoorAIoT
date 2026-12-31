@@ -1,0 +1,99 @@
+@model List<Alert>
+@{
+    ViewData["Title"] = "Cảnh báo";
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="sd-card mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small">Mức độ</label>
+            <select name="severity" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="Warning" selected="@((string?)ViewBag.Severity == "Warning")">Cảnh báo</option>
+                <option value="High" selected="@((string?)ViewBag.Severity == "High")">Cao</option>
+                <option value="Critical" selected="@((string?)ViewBag.Severity == "Critical")">Nghiêm trọng</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="open" selected="@((string?)ViewBag.Status == "open")">Chưa xử lý</option>
+                <option value="resolved" selected="@((string?)ViewBag.Status == "resolved")">Đã xử lý</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Lọc</button>
+        </div>
+    </form>
+</div>
+
+<div class="sd-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Thời gian (VN)</th>
+                    <th>Mức độ</th>
+                    <th>Cửa</th>
+                    <th>Nguồn</th>
+                    <th>Nội dung</th>
+                    <th>Trạng thái</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Không có cảnh báo nào.</td></tr>
+                }
+                else
+                {
+                    foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="small text-nowrap">@VietnamTime.Format(a.CreatedAt)</td>
+                            <td>
+                                <span class="badge @(a.Severity == AlertSeverities.High || a.Severity == AlertSeverities.Critical ? "bg-danger" : "bg-warning text-dark")">
+                                    @AlertSeverities.ToVietnamese(a.Severity)
+                                </span>
+                            </td>
+                            <td>@(a.Door?.Name ?? "-")</td>
+                            <td><span class="badge-sim">@AccessSource.ToVietnamese(a.Source)</span></td>
+                            <td class="small">@a.Message</td>
+                            <td>
+                                @if (a.IsResolved)
+                                {
+                                    <span class="badge bg-success">Đã xử lý</span>
+                                    <div class="small text-muted">@a.ResolvedByUser?.FullName · @VietnamTime.Format(a.ResolvedAtUtc, "dd/MM HH:mm")</div>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Chưa xử lý</span>
+                                }
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    @if (!a.IsResolved)
+                                    {
+                                        <form asp-action="Resolve" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="alertId" value="@a.AlertId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Xác nhận xử lý</button>
+                                        </form>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
