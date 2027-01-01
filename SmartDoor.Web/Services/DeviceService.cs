@@ -57,14 +57,12 @@ public class DeviceService
         return device;
     }
 
-    public async Task<Device?> RecordSensorDataAsync(int deviceId, double? temperature, double? humidity, double? distanceCm, string? doorStatus, string source, CancellationToken ct = default)
+    public async Task<Device?> RecordSensorDataAsync(int deviceId, double? distanceCm, string? doorStatus, string source, CancellationToken ct = default)
     {
         var device = await _db.Devices.Include(d => d.Door).FirstOrDefaultAsync(d => d.DeviceId == deviceId, ct);
         if (device == null) return null;
 
         var nowUtc = DateTime.UtcNow;
-        if (temperature.HasValue) device.LastTemperature = temperature;
-        if (humidity.HasValue) device.LastHumidity = humidity;
         if (distanceCm.HasValue) device.LastDistanceCm = distanceCm;
 
         if (!string.IsNullOrWhiteSpace(doorStatus) &&
@@ -77,8 +75,6 @@ public class DeviceService
         _db.SensorReadings.Add(new SensorReading
         {
             DeviceId = device.DeviceId,
-            Temperature = temperature,
-            Humidity = humidity,
             DistanceCm = distanceCm,
             DoorStatus = doorStatus,
             Source = source,
@@ -97,8 +93,6 @@ public class DeviceService
             LastSeenVn = VietnamTime.Format(device.LastSeen),
             device.SignalCount,
             device.LastRssi,
-            device.LastTemperature,
-            device.LastHumidity,
             device.LastDistanceCm,
             DoorSensorStatus = device.Door.SensorStatus,
             DoorSensorText = DoorSensorStatus.ToVietnamese(device.Door.SensorStatus)
@@ -106,9 +100,6 @@ public class DeviceService
 
         return device;
     }
-
-    public Task<Device?> RecordSensorDataAsync(int deviceId, double? temperature, double? humidity, string? doorStatus, string source, CancellationToken ct = default)
-        => RecordSensorDataAsync(deviceId, temperature, humidity, null, doorStatus, source, ct);
 
     public async Task RefreshOfflineDevicesAsync(CancellationToken ct = default)
     {

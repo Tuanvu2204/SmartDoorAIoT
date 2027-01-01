@@ -19,6 +19,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<AccessLog> AccessLogs => Set<AccessLog>();
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<SensorReading> SensorReadings => Set<SensorReading>();
+    public DbSet<BatteryTest> BatteryTests => Set<BatteryTest>();
+    public DbSet<BatteryReading> BatteryReadings => Set<BatteryReading>();
     public DbSet<FaceProfile> FaceProfiles => Set<FaceProfile>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
@@ -89,6 +91,23 @@ public class ApplicationDbContext : DbContext
         {
             e.HasIndex(s => new { s.DeviceId, s.RecordedAt });
             e.HasOne(s => s.Device).WithMany(d => d.SensorReadings).HasForeignKey(s => s.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BatteryTest>(e =>
+        {
+            e.HasIndex(b => new { b.DeviceId, b.RecordedAtUtc });
+            e.HasIndex(b => b.Status);
+            e.HasOne(b => b.Device).WithMany(d => d.BatteryTests).HasForeignKey(b => b.DeviceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(b => b.Door).WithMany().HasForeignKey(b => b.DoorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(b => b.CreatedByUser).WithMany().HasForeignKey(b => b.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<BatteryReading>(e =>
+        {
+            e.HasIndex(b => new { b.BatteryTestId, b.RecordedAtUtc });
+            e.HasIndex(b => new { b.DeviceId, b.RecordedAtUtc });
+            e.HasOne(b => b.BatteryTest).WithMany().HasForeignKey(b => b.BatteryTestId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(b => b.Device).WithMany(d => d.BatteryReadings).HasForeignKey(b => b.DeviceId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<FaceProfile>(e =>

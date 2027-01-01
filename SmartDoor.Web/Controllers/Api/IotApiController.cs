@@ -127,7 +127,7 @@ public class IotApiController : ControllerBase
         if (!auth.Ok) return auth.Error!;
 
         var updated = await _devices.RecordSensorDataAsync(
-            auth.Device!.DeviceId, null, null, req.DoorStatus,
+            auth.Device!.DeviceId, null, req.DoorStatus,
             auth.Device.IsSimulated ? AccessSource.Simulator : AccessSource.Esp32);
 
         return Ok(new { ok = true, doorStatus = updated?.Door.SensorStatus });
@@ -139,13 +139,13 @@ public class IotApiController : ControllerBase
         var auth = await AuthenticateDeviceAsync(req.DeviceCode ?? "");
         if (!auth.Ok) return auth.Error!;
 
-        if (req.Temperature is < -40 or > 100 || req.Humidity is < 0 or > 100 || req.DistanceCm is < 0 or > 500)
+        if (req.DistanceCm is < 0 or > 500)
         {
-            return BadRequest(new { error = "Giá trị nhiệt độ, độ ẩm hoặc khoảng cách nằm ngoài phạm vi hợp lệ." });
+            return BadRequest(new { error = "Giá trị khoảng cách nằm ngoài phạm vi hợp lệ." });
         }
 
         await _devices.RecordSensorDataAsync(
-            auth.Device!.DeviceId, req.Temperature, req.Humidity, req.DistanceCm, req.DoorStatus,
+            auth.Device!.DeviceId, req.DistanceCm, req.DoorStatus,
             auth.Device.IsSimulated ? AccessSource.Simulator : AccessSource.Esp32);
 
         return Ok(new { ok = true, distanceCm = req.DistanceCm });

@@ -182,6 +182,127 @@ namespace SmartDoor.Web.Data.Migrations
                     b.ToTable("Alerts");
                 });
 
+            modelBuilder.Entity("SmartDoor.Web.Models.BatteryReading", b =>
+                {
+                    b.Property<long>("BatteryReadingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("BatteryReadingId"));
+
+                    b.Property<double?>("AccumulatedCapacitymAh")
+                        .HasColumnType("float");
+
+                    b.Property<int>("BatteryTestId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("DischargeCurrentA")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<double?>("VoltageV")
+                        .HasColumnType("float");
+
+                    b.HasKey("BatteryReadingId");
+
+                    b.HasIndex("BatteryTestId", "RecordedAtUtc");
+
+                    b.HasIndex("DeviceId", "RecordedAtUtc");
+
+                    b.ToTable("BatteryReadings");
+                });
+
+            modelBuilder.Entity("SmartDoor.Web.Models.BatteryTest", b =>
+                {
+                    b.Property<int>("BatteryTestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BatteryTestId"));
+
+                    b.Property<string>("BatteryName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("CutoffVoltageV")
+                        .HasColumnType("float");
+
+                    b.Property<string>("DataSource")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("DischargeCurrentA")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("DischargedCapacitymAh")
+                        .HasColumnType("float");
+
+                    b.Property<int>("DoorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("MeasuredCapacitymAh")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RatedCapacitymAh")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<double?>("VoltageV")
+                        .HasColumnType("float");
+
+                    b.HasKey("BatteryTestId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DoorId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("DeviceId", "RecordedAtUtc");
+
+                    b.ToTable("BatteryTests");
+                });
+
             modelBuilder.Entity("SmartDoor.Web.Models.Device", b =>
                 {
                     b.Property<int>("DeviceId")
@@ -209,17 +330,11 @@ namespace SmartDoor.Web.Data.Migrations
                     b.Property<double?>("LastDistanceCm")
                         .HasColumnType("float");
 
-                    b.Property<double?>("LastHumidity")
-                        .HasColumnType("float");
-
                     b.Property<int?>("LastRssi")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("LastSeen")
                         .HasColumnType("datetime2");
-
-                    b.Property<double?>("LastTemperature")
-                        .HasColumnType("float");
 
                     b.Property<int>("SignalCount")
                         .HasColumnType("int");
@@ -380,9 +495,6 @@ namespace SmartDoor.Web.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<double?>("Humidity")
-                        .HasColumnType("float");
-
                     b.Property<DateTime>("RecordedAt")
                         .HasColumnType("datetime2");
 
@@ -390,9 +502,6 @@ namespace SmartDoor.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
-
-                    b.Property<double?>("Temperature")
-                        .HasColumnType("float");
 
                     b.HasKey("ReadingId");
 
@@ -572,6 +681,51 @@ namespace SmartDoor.Web.Data.Migrations
                     b.Navigation("ResolvedByUser");
                 });
 
+            modelBuilder.Entity("SmartDoor.Web.Models.BatteryReading", b =>
+                {
+                    b.HasOne("SmartDoor.Web.Models.BatteryTest", "BatteryTest")
+                        .WithMany()
+                        .HasForeignKey("BatteryTestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SmartDoor.Web.Models.Device", "Device")
+                        .WithMany("BatteryReadings")
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BatteryTest");
+
+                    b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("SmartDoor.Web.Models.BatteryTest", b =>
+                {
+                    b.HasOne("SmartDoor.Web.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SmartDoor.Web.Models.Device", "Device")
+                        .WithMany("BatteryTests")
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartDoor.Web.Models.Door", "Door")
+                        .WithMany()
+                        .HasForeignKey("DoorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Device");
+
+                    b.Navigation("Door");
+                });
+
             modelBuilder.Entity("SmartDoor.Web.Models.Device", b =>
                 {
                     b.HasOne("SmartDoor.Web.Models.Door", "Door")
@@ -637,6 +791,10 @@ namespace SmartDoor.Web.Data.Migrations
 
             modelBuilder.Entity("SmartDoor.Web.Models.Device", b =>
                 {
+                    b.Navigation("BatteryReadings");
+
+                    b.Navigation("BatteryTests");
+
                     b.Navigation("SensorReadings");
                 });
 

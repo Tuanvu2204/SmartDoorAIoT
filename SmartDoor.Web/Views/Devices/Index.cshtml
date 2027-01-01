@@ -30,7 +30,6 @@
                 <div class="small text-secondary mb-3">
                     <div>Lần nhận gần nhất: <strong id="devSeen-@d.DeviceId">@VietnamTime.Format(d.LastSeen)</strong></div>
                     <div>Số tín hiệu: <strong id="devCount-@d.DeviceId">@d.SignalCount</strong> · RSSI: <strong id="devRssi-@d.DeviceId">@(d.LastRssi?.ToString() ?? "-")</strong> dBm</div>
-                    <div>Nhiệt độ: <strong>@(d.LastTemperature?.ToString("0.0") ?? "-")</strong> °C · Độ ẩm: <strong>@(d.LastHumidity?.ToString("0.0") ?? "-")</strong> %</div>
                     <div>Cảm biến cửa: <strong>@DoorSensorStatus.ToVietnamese(d.Door.SensorStatus)</strong></div>
                 </div>
 
@@ -43,15 +42,7 @@
                     <form asp-action="SimulateSensor" method="post" class="row g-2 border-top pt-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="deviceId" value="@d.DeviceId" />
-                        <div class="col-4">
-                            <label class="form-label small mb-0">Nhiệt độ (°C)</label>
-                            <input type="number" step="0.1" name="temperature" class="form-control form-control-sm" value="@(d.LastTemperature ?? 26.5)" />
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small mb-0">Độ ẩm (%)</label>
-                            <input type="number" step="0.1" name="humidity" class="form-control form-control-sm" value="@(d.LastHumidity ?? 60)" />
-                        </div>
-                        <div class="col-4">
+                        <div class="col-6">
                             <label class="form-label small mb-0">Cửa</label>
                             <select name="doorStatus" class="form-select form-select-sm">
                                 <option value="Closed">Đóng</option>

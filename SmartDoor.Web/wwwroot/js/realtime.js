@@ -68,10 +68,6 @@
         api.onDeviceUpdated = function (device) {
             const status = document.getElementById("dashboardDeviceStatus");
             if (status && device.statusText) { status.textContent = "ESP32: " + device.statusText; status.className = "badge " + (device.status === "Online" ? "bg-success" : device.status === "Offline" ? "bg-danger" : "bg-secondary"); }
-            const temperature = document.getElementById("dashboardTemperature");
-            if (temperature && device.lastTemperature != null) temperature.textContent = Number(device.lastTemperature).toFixed(1);
-            const humidity = document.getElementById("dashboardHumidity");
-            if (humidity && device.lastHumidity != null) humidity.textContent = Number(device.lastHumidity).toFixed(1);
             const distance = document.getElementById("dashboardDistance");
             if (distance && device.lastDistanceCm != null) distance.textContent = Number(device.lastDistanceCm).toFixed(0);
             const door = document.getElementById("dashboardDoorStatus");

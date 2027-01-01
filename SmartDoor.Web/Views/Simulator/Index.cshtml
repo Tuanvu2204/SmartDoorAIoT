@@ -85,7 +85,7 @@ else
             </div>
         </div>
 
-        <!-- Cột 3: Servo SG90, Reed Switch, DHT11, HC-SR04, ESP32 -->
+        <!-- Cột 3: Servo SG90, Reed Switch, HC-SR04, ESP32 -->
         <div class="col-lg-4">
             <div class="sd-card h-100">
                 <h6 class="fw-bold mb-3">Cửa, Cảm biến & ESP32-S3</h6>
@@ -113,11 +113,6 @@ else
                     <form asp-controller="Devices" asp-action="SimulateSensor" method="post" class="border-top pt-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="deviceId" value="@primaryDevice.DeviceId" />
-                        <label class="form-label small mb-0">DHT11 Nhiệt độ: <strong id="lblTemp">@(primaryDevice.LastTemperature ?? 26.5)</strong> °C</label>
-                        <input type="range" name="temperature" min="10" max="50" step="0.5" value="@(primaryDevice.LastTemperature ?? 26.5)" class="form-range" oninput="document.getElementById('lblTemp').textContent=this.value;" />
-
-                        <label class="form-label small mb-0">DHT11 Độ ẩm: <strong id="lblHum">@(primaryDevice.LastHumidity ?? 60)</strong> %</label>
-                        <input type="range" name="humidity" min="20" max="95" step="1" value="@(primaryDevice.LastHumidity ?? 60)" class="form-range" oninput="document.getElementById('lblHum').textContent=this.value;" />
 
                         <label class="form-label small mb-0">HC-SR04 Khoảng cách: <strong id="lblDist">@(primaryDevice.LastDistanceCm?.ToString("0") ?? "Chưa đo")</strong> cm</label>
                         <input type="range" name="distanceCm" min="0" max="200" step="1" value="@(primaryDevice.LastDistanceCm ?? 45)" class="form-range mb-2" oninput="document.getElementById('lblDist').textContent=this.value;" />

@@ -50,8 +50,6 @@ public class DoorStatusApiRequest
 public class SensorDataApiRequest
 {
     public string DeviceCode { get; set; } = string.Empty;
-    public double? Temperature { get; set; }
-    public double? Humidity { get; set; }
     public double? DistanceCm { get; set; }
     public string? DoorStatus { get; set; }
 }
@@ -72,8 +70,6 @@ public class SimulateScanRequest
 public class SimulateSensorRequest
 {
     public int DeviceId { get; set; }
-    public double? Temperature { get; set; }
-    public double? Humidity { get; set; }
     public double? DistanceCm { get; set; }
     public string? DoorStatus { get; set; }
 }

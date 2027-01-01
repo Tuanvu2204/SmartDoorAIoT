@@ -74,7 +74,6 @@
                     <div class="mb-1">Cánh cửa (Reed Switch): <strong id="dashboardDoorStatus">@DoorSensorStatus.ToVietnamese(primaryDoor?.SensorStatus)</strong></div>
                     <div class="mb-1">Khóa (Servo SG90): <strong id="dashboardServoStatus">@(lastLog?.Result == AccessResults.Allowed ? "Sẵn sàng mở khóa (mô phỏng)" : "Đang khóa")</strong></div>
                     <div class="mb-1">Wi-Fi RSSI: <strong>@(primaryDevice?.LastRssi?.ToString() ?? "-")</strong> dBm</div>
-                    <div class="mb-1">DHT11: <strong id="dashboardTemperature">@(primaryDevice?.LastTemperature?.ToString("0.0") ?? "-")</strong> °C · <strong id="dashboardHumidity">@(primaryDevice?.LastHumidity?.ToString("0.0") ?? "-")</strong> %</div>
                     <div class="mb-1">HC-SR04: <strong id="dashboardDistance">@(primaryDevice?.LastDistanceCm?.ToString("0") ?? "-")</strong> cm</div>
                     <div class="text-muted">Cập nhật: @VietnamTime.Format(primaryDoor?.LastSensorUpdateUtc ?? primaryDevice?.LastSeen, "HH:mm:ss dd/MM")</div>
                 </div>

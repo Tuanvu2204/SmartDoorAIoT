@@ -107,11 +107,11 @@ public class Device
 
     public int SignalCount { get; set; }
     public int? LastRssi { get; set; }
-    public double? LastTemperature { get; set; }
-    public double? LastHumidity { get; set; }
     public double? LastDistanceCm { get; set; }
 
     public ICollection<SensorReading> SensorReadings { get; set; } = new List<SensorReading>();
+    public ICollection<BatteryTest> BatteryTests { get; set; } = new List<BatteryTest>();
+    public ICollection<BatteryReading> BatteryReadings { get; set; } = new List<BatteryReading>();
 }
 
 public class RfidCard
@@ -222,8 +222,6 @@ public class SensorReading
     public int DeviceId { get; set; }
     public Device Device { get; set; } = null!;
 
-    public double? Temperature { get; set; }
-    public double? Humidity { get; set; }
     public double? DistanceCm { get; set; }
 
     [MaxLength(30)]
@@ -233,6 +231,87 @@ public class SensorReading
     public string Source { get; set; } = AccessSource.Simulator;
 
     public DateTime RecordedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Phiên kiểm tra dung lượng pin ZB2L3.</summary>
+public class BatteryTest
+{
+    [Key]
+    public int BatteryTestId { get; set; }
+
+    public int DeviceId { get; set; }
+    public Device Device { get; set; } = null!;
+
+    public int DoorId { get; set; }
+    public Door Door { get; set; } = null!;
+
+    [Required, MaxLength(120)]
+    public string BatteryName { get; set; } = string.Empty;
+
+    /// <summary>Dung lượng danh định (mAh).</summary>
+    public int RatedCapacitymAh { get; set; }
+
+    /// <summary>Dung lượng đo được (mAh).</summary>
+    public int? MeasuredCapacitymAh { get; set; }
+
+    /// <summary>Dung lượng đã xả (mAh/Ah).</summary>
+    public double? DischargedCapacitymAh { get; set; }
+
+    /// <summary>Điện áp hiện tại (V).</summary>
+    public double? VoltageV { get; set; }
+
+    /// <summary>Dòng điện xả (A).</summary>
+    public double? DischargeCurrentA { get; set; }
+
+    /// <summary>Điện áp ngắt xả (V).</summary>
+    public double? CutoffVoltageV { get; set; }
+
+    public DateTime? StartTime { get; set; }
+    public DateTime? EndTime { get; set; }
+    public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Chưa đo / Đang đo / Tạm dừng / Hoàn thành / Đã dừng / Lỗi thiết bị.</summary>
+    [Required, MaxLength(30)]
+    public string Status { get; set; } = BatteryTestStatus.NotStarted;
+
+    /// <summary>Thủ công / Mô phỏng / Thiết bị thật.</summary>
+    [Required, MaxLength(30)]
+    public string DataSource { get; set; } = DataSourceType.Manual;
+
+    public string? ErrorCode { get; set; }
+    public string? ErrorMessage { get; set; }
+
+    public int? CreatedByUserId { get; set; }
+    public User? CreatedByUser { get; set; }
+
+    public string? Notes { get; set; }
+}
+
+/// <summary>Từng bản ghi dữ liệu trong quá trình kiểm tra pin (optional, cho biểu đồ chi tiết).</summary>
+public class BatteryReading
+{
+    [Key]
+    public long BatteryReadingId { get; set; }
+
+    public int BatteryTestId { get; set; }
+    public BatteryTest BatteryTest { get; set; } = null!;
+
+    public int DeviceId { get; set; }
+    public Device Device { get; set; } = null!;
+
+    /// <summary>Điện áp tại điểm đọc (V).</summary>
+    public double? VoltageV { get; set; }
+
+    /// <summary>Dòng điện xả tại điểm đọc (A).</summary>
+    public double? DischargeCurrentA { get; set; }
+
+    /// <summary>Dung lượng đã xả tích lũy đến điểm này (mAh).</summary>
+    public double? AccumulatedCapacitymAh { get; set; }
+
+    public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+
+    [Required, MaxLength(30)]
+    public string Source { get; set; } = DataSourceType.Manual;
 }
 
 public class FaceProfile

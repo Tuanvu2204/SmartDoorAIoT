@@ -60,7 +60,7 @@ public class DevicesController : Controller
     [HttpPost]
     [Authorize(Policy = "AdminOnly")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SimulateSensor(int deviceId, double? temperature, double? humidity, double? distanceCm, string? doorStatus)
+    public async Task<IActionResult> SimulateSensor(int deviceId, double? distanceCm, string? doorStatus)
     {
         if (!_config.GetValue("SmartDoor:DemoMode", false))
         {
@@ -81,7 +81,7 @@ public class DevicesController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        await _devices.RecordSensorDataAsync(deviceId, temperature, humidity, distanceCm, doorStatus, AccessSource.Simulator);
+        await _devices.RecordSensorDataAsync(deviceId, distanceCm, doorStatus, AccessSource.Simulator);
         TempData["Success"] = "Đã cập nhật dữ liệu cảm biến mô phỏng.";
         return RedirectToAction(nameof(Index));
     }

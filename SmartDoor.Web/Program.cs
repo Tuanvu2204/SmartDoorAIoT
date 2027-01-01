@@ -57,6 +57,7 @@ builder.Services.AddScoped<DoorScopeService>();
 builder.Services.AddScoped<AlertService>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<DeviceService>();
+builder.Services.AddScoped<BatteryService>();
 builder.Services.AddHostedService<DeviceMonitorService>();
 builder.Services.AddHttpClient();
 

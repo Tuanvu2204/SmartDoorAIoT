@@ -104,7 +104,7 @@ public class DoorsController : Controller
         if (simulatedDevice != null)
         {
             await _devices.RecordSensorDataAsync(
-                simulatedDevice.DeviceId, null, null, null, sensorStatus, AccessSource.Simulator);
+                simulatedDevice.DeviceId, null, sensorStatus, AccessSource.Simulator);
         }
         else
         {

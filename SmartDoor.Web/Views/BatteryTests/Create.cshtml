@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Tạo phiên kiểm tra pin – VDK";
+}
+
+<div class="container-fluid py-4" style="max-width: 600px;">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Phiên kiểm tra pin mới</h2>
+        <p class="text-muted small">Nhập thông tin viên pin để bắt đầu phiên kiểm tra</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post" action="@Url.Action("Create", "BatteryTests")">
+                @Html.AntiForgeryToken()
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label for="batteryName" class="form-label">Tên viên pin <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="batteryName" name="batteryName" 
+                           placeholder="Ví dụ: Pin phòng 301" required>
+                    <small class="form-text text-muted">Nhập tên để phân biệt các viên pin khác nhau</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="ratedCapacitymAh" class="form-label">Dung lượng danh định (mAh) <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control" id="ratedCapacitymAh" name="ratedCapacitymAh" 
+                           min="1" max="999999" placeholder="3000" required>
+                    <small class="form-text text-muted">Dung lượng ghi trên nhãn pin. Tối thiểu 1 mAh</small>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col">
+                        <a href="@Url.Action("Index", "BatteryTests")" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-x-circle"></i> Hủy
+                        </a>
+                    </div>
+                    <div class="col">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-check-circle"></i> Tạo phiên kiểm tra
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-4 small">
+        <strong><i class="bi bi-info-circle"></i> Hướng dẫn:</strong>
+        <ul class="mb-0 mt-2">
+            <li>Dung lượng danh định là thông số ghi trên nhãn pin (thường tính bằng mAh).</li>
+            <li>Ví dụ: Pin 3000 mAh hoặc Pin 3 Ah (= 3000 mAh).</li>
+            <li>Sau khi tạo phiên kiểm tra, bạn sẽ nhập dữ liệu từ mạch ZB2L3 hoặc mô phỏng trên website.</li>
+        </ul>
+    </div>
+</div>

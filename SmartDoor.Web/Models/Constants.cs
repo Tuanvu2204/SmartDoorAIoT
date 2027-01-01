@@ -100,5 +100,47 @@ public static class AlertTypes
     public const string DeviceRecovered = "DeviceRecovered";
     public const string DoorStatusChanged = "DoorStatusChanged";
     public const string DoorOpenTooLong = "DoorOpenTooLong";
+    public const string BatteryTestFailed = "BatteryTestFailed";
+    public const string BatteryVoltageOutOfRange = "BatteryVoltageOutOfRange";
+    public const string BatteryCurrentOutOfRange = "BatteryCurrentOutOfRange";
+    public const string BatteryCapacityLow = "BatteryCapacityLow";
+}
+
+/// <summary>Trạng thái phiên kiểm tra pin.</summary>
+public static class BatteryTestStatus
+{
+    public const string NotStarted = "NotStarted";
+    public const string Running = "Running";
+    public const string Paused = "Paused";
+    public const string Completed = "Completed";
+    public const string Stopped = "Stopped";
+    public const string Failed = "Failed";
+
+    public static string ToVietnamese(string? status) => status switch
+    {
+        NotStarted => "Chưa đo",
+        Running => "Đang đo",
+        Paused => "Tạm dừng",
+        Completed => "Hoàn thành",
+        Stopped => "Đã dừng",
+        Failed => "Lỗi thiết bị",
+        _ => "Không rõ"
+    };
+}
+
+/// <summary>Nguồn dữ liệu pin.</summary>
+public static class DataSourceType
+{
+    public const string Manual = "Manual";
+    public const string Simulation = "Simulation";
+    public const string Device = "Device";
+
+    public static string ToVietnamese(string? source) => source switch
+    {
+        Manual => "Nhập thủ công",
+        Simulation => "Mô phỏng",
+        Device => "Thiết bị thật",
+        _ => "Không rõ"
+    };
 }
 

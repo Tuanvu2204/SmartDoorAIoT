@@ -91,17 +91,17 @@ public class FeatureVerificationTests : IDisposable
         Assert.Null(device.LastDistanceCm);
 
         // Gửi 77 cm
-        await deviceSvc.RecordSensorDataAsync(device.DeviceId, 28.0, 60.0, 77.0, DoorSensorStatus.Closed, AccessSource.Simulator);
+        await deviceSvc.RecordSensorDataAsync(device.DeviceId, 77.0, DoorSensorStatus.Closed, AccessSource.Simulator);
         var reloaded = await db.Devices.AsNoTracking().FirstAsync(d => d.DeviceId == device.DeviceId);
         Assert.Equal(77.0, reloaded.LastDistanceCm);
 
-        // Chỉ gửi DHT11 (distanceCm = null) -> không làm mất 77 cm
-        await deviceSvc.RecordSensorDataAsync(device.DeviceId, 29.0, 58.0, null, null, AccessSource.Simulator);
+        // Chỉ gửi doorStatus (distanceCm = null) -> không làm mất 77 cm
+        await deviceSvc.RecordSensorDataAsync(device.DeviceId, null, null, AccessSource.Simulator);
         var afterDht = await db.Devices.AsNoTracking().FirstAsync(d => d.DeviceId == device.DeviceId);
         Assert.Equal(77.0, afterDht.LastDistanceCm);
 
         // Gửi 0 cm -> phân biệt rõ với null
-        await deviceSvc.RecordSensorDataAsync(device.DeviceId, 29.0, 58.0, 0.0, null, AccessSource.Simulator);
+        await deviceSvc.RecordSensorDataAsync(device.DeviceId, 0.0, null, AccessSource.Simulator);
         var afterZero = await db.Devices.AsNoTracking().FirstAsync(d => d.DeviceId == device.DeviceId);
         Assert.Equal(0.0, afterZero.LastDistanceCm);
     }
